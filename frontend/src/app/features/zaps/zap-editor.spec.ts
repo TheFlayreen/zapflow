@@ -82,7 +82,7 @@ describe('ZapEditor', () => {
     expect(editor.preview('Thanks @{{pull_request.user.login}}!')).toBe('Thanks @octocat!');
   });
 
-  it('loads the repo collaborators and toggles them as reviewers, keeping typed names', () => {
+  function reviewersEditor() {
     const fixture = create();
     const editor = fixture.componentInstance as unknown as {
       selectTriggerApp(id: string): void;
@@ -93,26 +93,41 @@ describe('ZapEditor', () => {
     editor.selectActionApp('github', 'pull_request.request_reviewers');
     editor.form.controls.trigger.controls.config.controls['repo']!.setValue('octo/repo');
     fixture.detectChanges();
+    const el = fixture.nativeElement as HTMLElement;
+    const reviewers = editor.form.controls.action.controls.config.controls['reviewers']!;
+    return { fixture, el, reviewers };
+  }
+
+  it('picks reviewers from the repo collaborators only, with no free-text field', () => {
+    const { fixture, el, reviewers } = reviewersEditor();
     http.expectOne('/api/github/repos/octo/repo/collaborators').flush([
       { login: 'anna', avatarUrl: '' },
       { login: 'Petro', avatarUrl: '' },
     ]);
     fixture.detectChanges();
+    expect(el.querySelector('#action-reviewers')).toBeNull();
 
-    const reviewers = editor.form.controls.action.controls.config.controls['reviewers']!;
-    reviewers.setValue('typed-by-hand');
-    const person = (login: string) =>
-      [...(fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>('.person')].find((b) =>
-        b.textContent?.includes(login),
-      )!;
-
+    const person = (login: string) => [...el.querySelectorAll<HTMLButtonElement>('.person')].find((b) => b.textContent?.includes(login))!;
     person('anna').click();
     person('Petro').click();
-    expect(reviewers.value).toBe('typed-by-hand, anna, Petro');
+    expect(reviewers.value).toBe('anna, Petro');
     person('anna').click();
-    expect(reviewers.value).toBe('typed-by-hand, Petro');
+    expect(reviewers.value).toBe('Petro');
     fixture.detectChanges();
     expect(person('Petro').getAttribute('aria-pressed')).toBe('true');
     expect(person('anna').getAttribute('aria-pressed')).toBe('false');
+
+    reviewers.setValue('Petro, stranger'); // e.g. a Copilot draft
+    fixture.detectChanges();
+    person('stranger').click();
+    expect(reviewers.value).toBe('Petro');
+  });
+
+  it('says so when the user is the only person on the repo', () => {
+    const { fixture, el } = reviewersEditor();
+    http.expectOne('/api/github/repos/octo/repo/collaborators').flush([]);
+    fixture.detectChanges();
+    expect(el.querySelector('.notice')?.textContent).toContain("You're the only person with access to octo/repo");
+    expect(el.querySelector('.notice a')?.getAttribute('href')).toBe('https://github.com/octo/repo/settings/access');
   });
 });

@@ -186,7 +186,16 @@ export class ZapEditor implements OnInit {
     return this.configValue('action', key).split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
   }
 
-  /** Adds or removes a login in a `users` field, keeping anything typed by hand. */
+  /** Selected logins that aren't offered (e.g. from a Copilot draft): shown so they can be removed. */
+  protected unknownUsers(key: string, offered: Collaborator[]): string[] {
+    const known = new Set(offered.map((p) => p.login.toLowerCase()));
+    return this.configValue('action', key)
+      .split(',')
+      .map((v) => v.trim())
+      .filter((v) => v && !known.has(v.toLowerCase()));
+  }
+
+  /** Adds or removes a login in a `users` field. */
   protected toggleUser(key: string, login: string) {
     const control = this.form.controls.action.controls.config.controls[key];
     if (!control) return;
