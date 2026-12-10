@@ -18,7 +18,7 @@ This file is kept up to date while working, not written afterwards.
 | Area | What AI did | How I verified |
 |---|---|---|
 | Scaffolding | Angular 21 app, Express/TS skeleton, health endpoint | Built, ran tests, read the code |
-| GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in: pending |
+| GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in, sign-out, re-sign-in in the browser; checked Mongo (token encrypted), /me (no token), cookie not readable from JS, no token in logs |
 
 ## Where AI was wrong / I overrode it
 <!-- Concrete examples are the most useful part of this file. -->
