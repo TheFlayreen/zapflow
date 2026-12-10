@@ -31,22 +31,46 @@ export function buildAuthorizeUrl(state: string): string {
   return url.toString();
 }
 
+/** GitHub itself failed (5xx, HTML error page, network): not the user's fault, worth retrying. */
+export class GithubUnavailableError extends HttpError {
+  constructor(what: string, cause: string) {
+    super(502, `GitHub ${what} is unavailable (${cause})`);
+  }
+}
+
+/** fetch() to GitHub that turns outages into GithubUnavailableError instead of a JSON SyntaxError. */
+async function githubFetch(what: string, url: string, init: RequestInit): Promise<{ res: Response; body: unknown }> {
+  let res: Response;
+  try {
+    res = await fetch(url, init);
+  } catch (err) {
+    throw new GithubUnavailableError(what, err instanceof Error ? err.message : 'network error');
+  }
+  if (res.status >= 500) throw new GithubUnavailableError(what, `HTTP ${res.status}`);
+  const text = await res.text();
+  try {
+    return { res, body: JSON.parse(text) as unknown };
+  } catch {
+    throw new GithubUnavailableError(what, `HTTP ${res.status}, not JSON`);
+  }
+}
+
 export async function exchangeCodeForToken(code: string): Promise<{ accessToken: string; scopes: string[] }> {
   const { clientId, clientSecret } = requireOAuthConfig();
-  const res = await fetch('https://github.com/login/oauth/access_token', {
+  const { res, body } = await githubFetch('token exchange', 'https://github.com/login/oauth/access_token', {
     method: 'POST',
     headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
     body: JSON.stringify({ client_id: clientId, client_secret: clientSecret, code, redirect_uri: callbackUrl() }),
   });
-  const body = (await res.json()) as { access_token?: string; scope?: string; error?: string };
-  if (!res.ok || !body.access_token) {
-    throw new HttpError(401, `GitHub token exchange failed: ${body.error ?? res.status}`);
+  const token = body as { access_token?: string; scope?: string; error?: string };
+  if (!res.ok || !token.access_token) {
+    throw new HttpError(401, `GitHub token exchange failed: ${token.error ?? res.status}`);
   }
-  return { accessToken: body.access_token, scopes: (body.scope ?? '').split(',').filter(Boolean) };
+  return { accessToken: token.access_token, scopes: (token.scope ?? '').split(',').filter(Boolean) };
 }
 
 export async function fetchGithubProfile(accessToken: string): Promise<GithubProfile> {
-  const res = await fetch('https://api.github.com/user', {
+  const { res, body } = await githubFetch('user lookup', 'https://api.github.com/user', {
     headers: {
       Authorization: `Bearer ${accessToken}`,
       Accept: 'application/vnd.github+json',
@@ -54,5 +78,5 @@ export async function fetchGithubProfile(accessToken: string): Promise<GithubPro
     },
   });
   if (!res.ok) throw new HttpError(401, `GitHub user lookup failed: ${res.status}`);
-  return (await res.json()) as GithubProfile;
+  return body as GithubProfile;
 }
