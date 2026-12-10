@@ -56,6 +56,8 @@ npm run dev:web   # http://localhost:4200
 1. Open http://localhost:4200 and sign in with GitHub.
 2. **Create Zap** → Trigger *GitHub · Pull request opened* on a repo you administer →
    Action *GitHub · Comment on pull request*, e.g. `Thanks @{{pull_request.user.login}}!` → turn it **On** → Save.
+   Other GitHub actions: *Add labels to pull request* (missing labels are created) and *Request reviewers*
+   (collaborators only; the PR author is skipped).
    Turning it on adds a `pull_request` webhook to the repo (repo → Settings → Webhooks).
 3. Open a pull request on that repo. The comment appears within seconds; the run shows up under
    *Recent runs* in the Zap editor (with a link to the comment, or the error).
@@ -92,6 +94,8 @@ npm run check     # backend typecheck + tests, frontend build + tests
   a GitHub App with per-repo permissions is the better long-term choice but takes longer to set up.
 - **The app catalog is the contract.** `backend/src/modules/apps/catalog.ts` lists apps, triggers, actions and their
   config fields. The picker, Zap validation, the runner and the Copilot all read it, so they can't drift apart.
+  Adding an action means a catalog entry plus an executor: *Add labels* and *Request reviewers* appeared in the
+  picker, validation and Copilot without touching those parts. List fields (labels, usernames) are validated per item.
 - **Several dev tools, one that runs.** GitLab, Jira, Linear, Slack and Sentry appear as "coming soon": a Zap with them
   can be saved as a draft, but the API refuses to turn it on. Shows where the product goes without pretending it works.
 - **Field mapping = `{{path}}` placeholders** over the trigger payload, picked from chips with a live preview. The API
