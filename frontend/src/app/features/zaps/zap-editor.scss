@@ -43,3 +43,12 @@
   border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
   span { display: block; margin-top: 4px; font-size: 13px; }
 }
+.people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.person {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: 13px; padding: 3px 10px 3px 4px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text);
+  img { border-radius: 50%; }
+  &:hover { border-color: var(--primary); }
+  &.selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); }
+}

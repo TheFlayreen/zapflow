@@ -1,12 +1,12 @@
 import { Component, type OnInit, computed, inject, input, signal } from '@angular/core';
-import { toSignal } from '@angular/core/rxjs-interop';
+import { toObservable, toSignal } from '@angular/core/rxjs-interop';
 import { FormControl, FormRecord, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
-import { catchError, firstValueFrom, map, of, startWith } from 'rxjs';
+import { catchError, distinctUntilChanged, firstValueFrom, map, of, startWith, switchMap } from 'rxjs';
 import { type ApiIssue, toApiError } from '../../core/api/api-error';
 import type { CopilotDraft } from '../../core/api/copilot.service';
 import { type AppDef, AppsService, type ConfigField, type SampleField } from '../../core/api/apps.service';
-import { GithubService } from '../../core/api/github.service';
+import { type Collaborator, GithubService } from '../../core/api/github.service';
 import { type ZapInput, ZapsService } from '../../core/api/zaps.service';
 import { AppIcon } from '../../shared/app-icon';
 import { ZapRuns } from './zap-runs';
@@ -29,11 +29,12 @@ export class ZapEditor implements OnInit {
   private readonly fb = inject(NonNullableFormBuilder);
   private readonly zaps = inject(ZapsService);
   private readonly router = inject(Router);
+  private readonly github = inject(GithubService);
 
   private readonly apps$ = inject(AppsService).apps$;
   protected readonly apps = toSignal(this.apps$, { initialValue: [] as AppDef[] });
   protected readonly repos = toSignal(
-    inject(GithubService)
+    this.github
       .repos()
       .pipe(
         map((list) => ({ list, error: null as string | null })),
@@ -74,6 +75,22 @@ export class ZapEditor implements OnInit {
   protected readonly actionApp = computed(() => this.apps().find((a) => a.id === this.value().action?.app));
   protected readonly action = computed(() => this.actionApp()?.actions.find((a) => a.id === this.value().action?.type));
   protected readonly sampleFields = computed<SampleField[]>(() => this.trigger()?.sampleFields ?? []);
+  /** Collaborators of the trigger's repo, for `users` fields (null while loading or without a repo). */
+  protected readonly collaborators = toSignal(
+    toObservable(computed(() => this.value().trigger?.config?.['repo'] ?? '')).pipe(
+      distinctUntilChanged(),
+      switchMap((repo) =>
+        /^[^/\s]+\/[^/\s]+$/.test(repo)
+          ? this.github.collaborators(repo).pipe(
+              map((list) => ({ list, error: null as string | null })),
+              catchError((err) => of({ list: [] as Collaborator[], error: toApiError(err).message })),
+              startWith(null),
+            )
+          : of(null),
+      ),
+    ),
+    { initialValue: null },
+  );
   protected readonly canEnable = computed(() => (this.triggerApp()?.available ?? false) && (this.actionApp()?.available ?? false));
 
   async ngOnInit() {
@@ -162,6 +179,21 @@ export class ZapEditor implements OnInit {
 
   protected configValue(step: 'trigger' | 'action', key: string): string {
     return this.form.controls[step].controls.config.controls[key]?.value ?? '';
+  }
+
+  /** The logins in a comma-separated `users` field. */
+  protected selectedUsers(key: string): string[] {
+    return this.configValue('action', key).split(',').map((v) => v.trim().toLowerCase()).filter(Boolean);
+  }
+
+  /** Adds or removes a login in a `users` field, keeping anything typed by hand. */
+  protected toggleUser(key: string, login: string) {
+    const control = this.form.controls.action.controls.config.controls[key];
+    if (!control) return;
+    const items = control.value.split(',').map((v) => v.trim()).filter(Boolean);
+    const without = items.filter((i) => i.toLowerCase() !== login.toLowerCase());
+    control.setValue((without.length === items.length ? [...items, login] : without).join(', '));
+    control.markAsDirty();
   }
 
   protected issueFor(path: string): string | undefined {

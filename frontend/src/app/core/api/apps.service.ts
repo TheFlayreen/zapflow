@@ -3,7 +3,7 @@ import { Injectable, inject } from '@angular/core';
 import { shareReplay } from 'rxjs';
 
 // Mirrors backend/src/modules/apps/catalog.ts
-export type ConfigFieldType = 'repo' | 'text' | 'textarea';
+export type ConfigFieldType = 'repo' | 'text' | 'textarea' | 'users';
 
 export interface ConfigField {
   key: string;
