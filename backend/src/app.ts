@@ -4,7 +4,9 @@ import express from 'express';
 import helmet from 'helmet';
 import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
+import { appsRouter } from './modules/apps/apps.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { githubRouter } from './modules/github/github.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 
 /**
@@ -28,8 +30,8 @@ export function createApp() {
 
   app.use('/api/health', healthRouter);
   app.use('/api/auth', authRouter);
-  // app.use('/api/zaps', zapsRouter);
-  // app.use('/api/apps', appsRouter);
+  app.use('/api/apps', appsRouter);
+  app.use('/api/github', githubRouter);
   // app.use('/api/copilot', copilotRouter);
 
   app.use(notFound);
