@@ -8,6 +8,7 @@ import { type AppDef, AppsService, type ConfigField, type SampleField } from '..
 import { GithubService } from '../../core/api/github.service';
 import { type ZapInput, ZapsService } from '../../core/api/zaps.service';
 import { AppIcon } from '../../shared/app-icon';
+import { ZapRuns } from './zap-runs';
 
 type ConfigGroup = FormRecord<FormControl<string>>;
 
@@ -16,7 +17,7 @@ const PLACEHOLDER = /\{\{\s*([A-Za-z0-9_]+(?:\.[A-Za-z0-9_]+)*)\s*\}\}/g;
 
 @Component({
   selector: 'app-zap-editor',
-  imports: [ReactiveFormsModule, RouterLink, AppIcon],
+  imports: [ReactiveFormsModule, RouterLink, AppIcon, ZapRuns],
   templateUrl: './zap-editor.html',
   styleUrl: './zap-editor.scss',
 })

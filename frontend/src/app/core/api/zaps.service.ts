@@ -27,6 +27,15 @@ export interface Zap extends ZapInput {
   updatedAt: string;
 }
 
+export interface ZapRun {
+  id: string;
+  status: 'running' | 'success' | 'error';
+  error: string | null;
+  trigger: { repo?: string; number?: number; title?: string; url?: string };
+  resultUrl: string | null;
+  createdAt: string;
+}
+
 @Injectable({ providedIn: 'root' })
 export class ZapsService {
   private readonly http = inject(HttpClient);
@@ -49,6 +58,10 @@ export class ZapsService {
 
   setEnabled(id: string, enabled: boolean) {
     return this.http.patch<Zap>(`/api/zaps/${id}`, { enabled });
+  }
+
+  runs(id: string) {
+    return this.http.get<ZapRun[]>(`/api/zaps/${id}/runs`);
   }
 
   delete(id: string) {
