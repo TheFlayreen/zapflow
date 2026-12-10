@@ -9,3 +9,5 @@ coverage/
 *.log
 # Personal Claude Code overrides
 .claude/settings.local.json
+# IDE
+.idea/
