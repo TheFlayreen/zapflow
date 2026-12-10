@@ -57,7 +57,8 @@ npm run dev:web   # http://localhost:4200
 2. **Create Zap** → Trigger *GitHub · Pull request opened* on a repo you administer →
    Action *GitHub · Comment on pull request*, e.g. `Thanks @{{pull_request.user.login}}!` → turn it **On** → Save.
    Other GitHub actions: *Add labels to pull request* (missing labels are created) and *Request reviewers*
-   (pick people from the repo's collaborators or type usernames; the PR author is skipped).
+   (picked from the repo's collaborators, never typed, and without you: you can't review your own PRs;
+   the PR author is skipped).
    Turning it on adds a `pull_request` webhook to the repo (repo → Settings → Webhooks).
 3. Open a pull request on that repo. The comment appears within seconds; the run shows up under
    *Recent runs* in the Zap editor (with a link to the comment, or the error).
