@@ -10,6 +10,9 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   FRONTEND_URL: z.url().default('http://localhost:4200'),
+  /** Backend URL as the browser sees it (OAuth callback). */
+  API_URL: z.url().default('http://localhost:3000'),
+  /** Backend URL GitHub can reach for webhooks (smee/ngrok in dev). */
   PUBLIC_URL: z.url().default('http://localhost:3000'),
   MONGODB_URI: z.string().min(1).default('mongodb://localhost:27017/zapflow'),
   JWT_SECRET: z.string().min(8).default('dev-only-secret-change-me'),
