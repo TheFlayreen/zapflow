@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+.angular/
+.env
+.env.*
+!.env.example
+.DS_Store
+*.log
+# Personal Claude Code overrides
+.claude/settings.local.json
+# IDE
+.idea/
