@@ -6,10 +6,11 @@ import { toApiError } from '../../core/api/api-error';
 import { type AppDef, AppsService } from '../../core/api/apps.service';
 import { type Zap, ZapsService } from '../../core/api/zaps.service';
 import { AppIcon } from '../../shared/app-icon';
+import { CopilotPanel } from './copilot-panel';
 
 @Component({
   selector: 'app-zap-list',
-  imports: [RouterLink, AppIcon],
+  imports: [RouterLink, AppIcon, CopilotPanel],
   template: `
     <div class="header">
       <div>
@@ -18,6 +19,8 @@ import { AppIcon } from '../../shared/app-icon';
       </div>
       <a routerLink="/zaps/new" class="btn btn-primary">+ Create Zap</a>
     </div>
+
+    <app-copilot-panel />
 
     @if (error(); as message) {
       <p class="error-text" role="alert">{{ message }}</p>

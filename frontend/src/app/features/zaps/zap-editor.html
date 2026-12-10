@@ -2,6 +2,13 @@
 <h1>{{ id() ? 'Edit Zap' : 'Create a Zap' }}</h1>
 <p class="muted">Pick a trigger, then the action that runs when it fires.</p>
 
+@if (copilotNote(); as note) {
+  <div class="copilot-note" role="status">
+    <strong>✨ Drafted by Copilot.</strong> {{ note }}
+    <span class="muted">Review it, then save. It stays off until you turn it on.</span>
+  </div>
+}
+
 @if (loading()) {
   <p class="muted">Loading…</p>
 } @else {
