@@ -20,7 +20,7 @@ export async function upsertGithubUser(profile: GithubProfile, accessToken: stri
       accessToken: encrypt(accessToken),
       scopes,
     },
-    { upsert: true, new: true },
+    { upsert: true, returnDocument: 'after' },
   );
 }
 
