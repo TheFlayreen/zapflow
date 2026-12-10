@@ -33,10 +33,11 @@ npm run db:up
 
 1. **GitHub OAuth App**: https://github.com/settings/developers → *New OAuth App*
    - Homepage URL: `http://localhost:4200`
-   - Authorization callback URL: `http://localhost:3000/api/auth/github/callback`
-   - Put the client ID and secret in `backend/.env`.
+   - Authorization callback URL: `http://localhost:3000/api/auth/github/callback` (= `API_URL` + `/api/auth/github/callback`)
+   - Put the client ID and a generated client secret in `backend/.env`.
 2. **Public URL for webhooks**: GitHub can't reach `localhost`. Create a channel at https://smee.io,
    set `PUBLIC_URL` in `backend/.env` to it, and run `SMEE_URL=<channel> npm run smee`.
+   `API_URL` stays `http://localhost:3000`: it is where the *browser* returns after GitHub sign-in.
 3. `JWT_SECRET` and `GITHUB_WEBHOOK_SECRET`: `openssl rand -hex 32`.
 
 ## Run
@@ -54,7 +55,13 @@ npm run check     # backend typecheck + tests, frontend build + tests
 
 ## Decisions & trade-offs
 
-_Filled in as the work goes._
+- **Auth: GitHub OAuth App + httpOnly session cookie.** The API keeps the GitHub token server-side
+  (AES-256-GCM encrypted in Mongo); the browser only holds a signed 7-day JWT cookie (`SameSite=Lax`).
+  No token in `localStorage`, so XSS can't steal it. OAuth `state` is checked against a short-lived cookie (CSRF).
+- **Scope `repo`.** Needed to create the PR webhook and comment, including on private repos. It's broad:
+  a GitHub App with per-repo permissions is the better long-term choice but takes longer to set up.
+- **`API_URL` vs `PUBLIC_URL`.** The browser and GitHub reach the backend at different URLs in dev (localhost vs
+  smee tunnel), so they are configured separately.
 
 ## What I'd do next
 
