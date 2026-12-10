@@ -1,6 +1,7 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { betaZodOutputFormat } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod';
+import { env } from '../../config/env.js';
 import { HttpError } from '../../lib/http-error.js';
 import { logger } from '../../lib/logger.js';
 import { listAdminRepos } from '../github/github.client.js';
@@ -34,7 +35,8 @@ export interface CopilotDraft {
 }
 
 let client: Anthropic | undefined;
-const getClient = () => (client ??= new Anthropic());
+// Key comes through env.ts like all config (unset: the SDK reports missing credentials -> 503).
+const getClient = () => (client ??= new Anthropic({ apiKey: env.ANTHROPIC_API_KEY }));
 
 /**
  * Natural language → draft Zap. One structured-output call; the result goes
