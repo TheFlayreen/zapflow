@@ -23,6 +23,7 @@ const catalogForModel = APPS.map((app) => ({
       label: f.label,
       required: f.required,
       ...(f.supportsTemplate && { acceptsPlaceholders: true }),
+      ...(f.list && { format: `comma-separated list of ${f.list.item}s, at most ${f.list.maxItems}` }),
     })),
   })),
 }));
@@ -44,6 +45,8 @@ How to fill the draft:
 - For text that accepts placeholders, write a short, friendly message in the language of the user's request. You may
   use only the placeholders listed under the trigger's "fields", written exactly as shown, e.g. {{pull_request.user.login}}.
   When the user asks for something like "thank them", address the PR author by placeholder.
+- Fields with a "format" are plain comma-separated values without placeholders. Reviewers must be real GitHub
+  usernames the user gave you; if they gave none, leave the value empty so they fill it in.
 - Name the Zap in a few words, e.g. "Thank PR authors".
 - explanation: one or two sentences for the user saying what the Zap will do and anything they still need to fill in.
 - If the request isn't an automation you can express with this catalog, pick the closest draft and say plainly in

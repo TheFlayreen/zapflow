@@ -48,3 +48,17 @@ export async function listAdminRepos(token: string): Promise<RepoSummary[]> {
     .filter((r) => r.permissions?.admin && !r.archived)
     .map((r) => ({ fullName: r.full_name, private: r.private, htmlUrl: r.html_url }));
 }
+
+export interface Collaborator {
+  login: string;
+  avatarUrl: string;
+}
+
+/** People with access to the repo: the candidates for "Request reviewers". */
+export async function listCollaborators(token: string, repo: string): Promise<Collaborator[]> {
+  const people = await githubRequest<{ login: string; avatar_url: string; type: string }[]>(
+    token,
+    `/repos/${repo}/collaborators?per_page=100`,
+  );
+  return people.filter((p) => p.type !== 'Bot').map((p) => ({ login: p.login, avatarUrl: p.avatar_url }));
+}

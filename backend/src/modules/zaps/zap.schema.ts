@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { extractPlaceholders } from '../../lib/template.js';
-import { type ConfigField, findAction, findApp, findTrigger } from '../apps/catalog.js';
+import { type ConfigField, findAction, findApp, findTrigger, listItems } from '../apps/catalog.js';
 
 const REPO = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
@@ -67,6 +67,13 @@ function checkConfig(
     }
     if (field.type === 'repo' && !REPO.test(value)) issue(at, `${field.label} must look like owner/name`);
     if (field.maxLength && value.length > field.maxLength) issue(at, `${field.label} is too long (max ${field.maxLength})`);
+    if (field.list) {
+      const items = listItems(value);
+      const re = new RegExp(field.list.pattern);
+      const bad = items.filter((i) => !re.test(i));
+      if (bad.length) issue(at, `Not a valid ${field.list.item}: ${bad.join(', ')}`);
+      if (items.length > field.list.maxItems) issue(at, `At most ${field.list.maxItems} items`);
+    }
     if (field.supportsTemplate) {
       const unknown = extractPlaceholders(value).filter((p) => !sampleFields.has(p));
       if (unknown.length) issue(at, `Unknown field${unknown.length > 1 ? 's' : ''}: ${unknown.map((u) => `{{${u}}}`).join(', ')}`);

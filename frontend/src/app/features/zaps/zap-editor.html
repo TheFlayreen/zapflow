@@ -156,8 +156,53 @@
                     </div>
                   }
                 }
+              } @else if (field.type === 'users') {
+                @if (collaborators(); as c) {
+                  @if (c.error) {
+                    <span class="error-text">{{ c.error }}</span>
+                  } @else if (c.list.length) {
+                    <div class="people" role="group" [attr.aria-label]="field.label">
+                      @for (person of c.list; track person.login) {
+                        <button
+                          type="button"
+                          class="person"
+                          [class.selected]="selectedUsers(field.key).includes(person.login.toLowerCase())"
+                          [attr.aria-pressed]="selectedUsers(field.key).includes(person.login.toLowerCase())"
+                          (click)="toggleUser(field.key, person.login)"
+                        >
+                          <img [src]="person.avatarUrl" alt="" width="20" height="20" />{{ person.login }}
+                        </button>
+                      }
+                      @for (login of unknownUsers(field.key, c.list); track login) {
+                        <button
+                          type="button"
+                          class="person unknown"
+                          [title]="login + ' has no access to this repository. Click to remove.'"
+                          (click)="toggleUser(field.key, login)"
+                        >
+                          ⚠ {{ login }} ✕
+                        </button>
+                      }
+                    </div>
+                    @if (field.help) { <span class="help">{{ field.help }}</span> }
+                  } @else {
+                    <div class="notice" role="status">
+                      You're the only person with access to <strong>{{ configValue('trigger', 'repo') }}</strong>, and you
+                      can't review your own pull requests, so there's no one to ask.
+                      <a [href]="'https://github.com/' + configValue('trigger', 'repo') + '/settings/access'" target="_blank" rel="noopener">
+                        Add a collaborator on GitHub</a
+                      >
+                      or choose another action.
+                    </div>
+                  }
+                } @else if (configValue('trigger', 'repo')) {
+                  <span class="help">Loading people with access…</span>
+                } @else {
+                  <span class="help">Choose a repository above to pick reviewers.</span>
+                }
               } @else {
                 <input [id]="'action-' + field.key" type="text" [formControlName]="field.key" [placeholder]="field.placeholder ?? ''" />
+                @if (field.help) { <span class="help">{{ field.help }}</span> }
               }
               @if (issueFor('action.config.' + field.key); as msg) { <span class="error-text">{{ msg }}</span> }
             </div>

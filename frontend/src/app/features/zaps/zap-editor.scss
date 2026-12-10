@@ -18,6 +18,7 @@
   background: var(--surface); color: var(--text);
   border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
   &:hover:not(:disabled) { border-color: var(--text-muted); }
+  &.unknown { border-style: dashed; border-color: var(--danger, #c0392b); color: var(--danger, #c0392b); padding-left: 10px; }
   &.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
   &:disabled { cursor: not-allowed; opacity: 0.55; }
   .badge { margin-left: auto; }
@@ -42,4 +43,18 @@
   background: color-mix(in srgb, var(--primary) 8%, var(--surface));
   border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
   span { display: block; margin-top: 4px; font-size: 13px; }
+}
+.people { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.person {
+  display: inline-flex; align-items: center; gap: 6px;
+  font: inherit; font-size: 13px; padding: 3px 10px 3px 4px; cursor: pointer;
+  border: 1px solid var(--border); border-radius: 999px; background: var(--surface); color: var(--text);
+  img { border-radius: 50%; }
+  &:hover { border-color: var(--primary); }
+  &.unknown { border-style: dashed; border-color: var(--danger, #c0392b); color: var(--danger, #c0392b); padding-left: 10px; }
+  &.selected { border-color: var(--primary); background: color-mix(in srgb, var(--primary) 12%, var(--surface)); color: var(--primary); }
+}
+.notice {
+  padding: 10px 12px; font-size: 14px; border-radius: var(--radius);
+  background: color-mix(in srgb, #f5a623 12%, var(--surface)); border: 1px solid color-mix(in srgb, #f5a623 45%, var(--border));
 }

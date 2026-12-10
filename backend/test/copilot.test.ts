@@ -94,6 +94,8 @@ describe('POST /api/copilot/draft', () => {
     expect(system).toContain('"pull_request.opened"');
     expect(system).toContain('{{pull_request.user.login}}');
     expect(system).toContain('"available": false');
+    expect(system).toContain('"pull_request.add_labels"');
+    expect(system).toContain('comma-separated list of GitHub usernames');
     const user = params.messages[0].content as string;
     expect(user).toContain('- octo/repo');
     expect(user).toContain('comment thanks on new PRs');
