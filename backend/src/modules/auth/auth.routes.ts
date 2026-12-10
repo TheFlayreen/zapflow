@@ -7,7 +7,7 @@ import { logger } from '../../lib/logger.js';
 import { requireAuth } from '../../middleware/require-auth.js';
 import { toPublicUser } from '../users/user.model.js';
 import { findUserById, upsertGithubUser } from '../users/user.service.js';
-import { buildAuthorizeUrl, exchangeCodeForToken, fetchGithubProfile } from './github-oauth.js';
+import { GithubUnavailableError, buildAuthorizeUrl, exchangeCodeForToken, fetchGithubProfile } from './github-oauth.js';
 import { STATE_COOKIE, clearSessionCookie, clearStateCookie, setSessionCookie, setStateCookie } from './session.js';
 
 export const authRouter = Router();
@@ -56,8 +56,13 @@ authRouter.get('/github/callback', async (req, res) => {
     logger.info({ userId: String(user._id), login: user.login }, 'User signed in');
     res.redirect(env.FRONTEND_URL);
   } catch (err) {
-    logger.warn({ err }, 'GitHub sign-in failed');
-    loginUrl.searchParams.set('error', 'failed');
+    if (err instanceof GithubUnavailableError) {
+      logger.warn({ reason: err.message }, 'GitHub sign-in failed: GitHub is unavailable');
+      loginUrl.searchParams.set('error', 'github_down');
+    } else {
+      logger.warn({ err }, 'GitHub sign-in failed');
+      loginUrl.searchParams.set('error', 'failed');
+    }
     res.redirect(loginUrl.toString());
   }
 });

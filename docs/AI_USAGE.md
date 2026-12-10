@@ -33,6 +33,10 @@ This file is kept up to date while working, not written afterwards.
 
 ## Where AI was wrong / I overrode it
 <!-- Concrete examples are the most useful part of this file. -->
+- The OAuth token exchange called `res.json()` without checking the status. During a GitHub outage the token
+  endpoint returned a 500 HTML page, so sign-in failed with a confusing `SyntaxError` in the logs. Found it from the
+  log, confirmed with a direct request to GitHub, then made GitHub 5xx / non-JSON / network errors a clear
+  "GitHub is having trouble" message (tested).
 - Assumed the Claude Pro subscription would cover the API key; it doesn't (API is billed separately), so the
   first live Copilot call failed with "credit balance too low" until API credits were added.
 - The first Copilot service let the SDK read `ANTHROPIC_API_KEY` straight from `process.env`, against the

@@ -4,6 +4,7 @@ import { AuthService } from '../../core/auth/auth.service';
 const ERRORS: Record<string, string> = {
   denied: 'You cancelled the GitHub sign-in.',
   failed: 'Sign-in with GitHub failed. Please try again.',
+  github_down: 'GitHub is having trouble right now. Please try again in a minute.',
 };
 
 @Component({

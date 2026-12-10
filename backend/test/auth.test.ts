@@ -102,6 +102,19 @@ describe('GET /api/auth/github/callback', () => {
     expect(res.status).toBe(302);
     expect(res.headers.location).toBe('http://localhost:4200/login?error=failed');
   });
+
+  it.each([
+    ['a 500 HTML error page', async () => new Response('<!DOCTYPE html><title>Server Error</title>', { status: 500 })],
+    ['a 200 that is not JSON', async () => new Response('<!DOCTYPE html>', { status: 200 })],
+    ['a network error', async () => { throw new TypeError('fetch failed'); }],
+  ])('tells the user GitHub is down on %s', async (_name, impl) => {
+    vi.stubGlobal('fetch', vi.fn(impl));
+    const res = await request(app)
+      .get('/api/auth/github/callback?code=abc&state=s1')
+      .set('Cookie', 'zf_oauth_state=s1');
+    expect(res.status).toBe(302);
+    expect(res.headers.location).toBe('http://localhost:4200/login?error=github_down');
+  });
 });
 
 describe('GET /api/auth/me', () => {
