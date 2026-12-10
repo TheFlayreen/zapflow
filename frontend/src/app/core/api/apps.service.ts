@@ -14,6 +14,7 @@ export interface ConfigField {
   help?: string;
   supportsTemplate?: boolean;
   maxLength?: number;
+  list?: { item: string; pattern: string; maxItems: number };
 }
 
 export interface SampleField {

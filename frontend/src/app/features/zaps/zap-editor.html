@@ -158,6 +158,7 @@
                 }
               } @else {
                 <input [id]="'action-' + field.key" type="text" [formControlName]="field.key" [placeholder]="field.placeholder ?? ''" />
+                @if (field.help) { <span class="help">{{ field.help }}</span> }
               }
               @if (issueFor('action.config.' + field.key); as msg) { <span class="error-text">{{ msg }}</span> }
             </div>
