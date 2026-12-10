@@ -18,6 +18,6 @@ Keep all four in sync.
 4. **Copilot**: the catalog is passed into the prompt, so new entries appear automatically; check the
    Copilot still only produces ids that exist.
 5. **Frontend**: the picker reads `/api/apps`; nothing to hard-code. Check the editor renders new config fields.
-6. Tests: catalog validation + executor (mock the HTTP call). Then run the `verify` skill.
+6. Tests: catalog validation + executor (mock the HTTP call). Then run the `verify-change` skill.
 
 Out of scope unless asked: OAuth for non-GitHub apps. Non-GitHub apps stay `available: false`.

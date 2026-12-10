@@ -28,7 +28,7 @@ Anything not on this list is out of scope unless the user asks. Prefer finishing
 ## Working rules
 - TypeScript everywhere, `strict` on. No `any` unless commented with why.
 - Small, focused changes. Don't refactor unrelated code or add dependencies without saying why.
-- Run the `verify` skill (typecheck + tests + build) before saying something is done.
+- Run the `verify-change` skill (typecheck + tests + build) before saying something is done.
 - Write a test for backend logic that matters: webhook signature, Zap matching, template rendering, ownership checks.
 - Never commit secrets. Config goes through `backend/src/config/env.ts`; new variables also go in `backend/.env.example`.
 - Never log tokens, cookies or webhook secrets.

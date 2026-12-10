@@ -1,5 +1,5 @@
 ---
-name: verify
+name: verify-change
 description: Run typecheck, tests and builds for backend and frontend before claiming a change is done. Use after any code change in this repo.
 ---
 
