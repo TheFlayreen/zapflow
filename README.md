@@ -41,6 +41,8 @@ npm run db:up
    it is where the *browser* returns after GitHub sign-in.
 3. `JWT_SECRET` and `GITHUB_WEBHOOK_SECRET`: generate each with `openssl rand -hex 32`. Without the webhook
    secret, GitHub Zaps can be saved but not turned on.
+4. *(Optional, Copilot)* `ANTHROPIC_API_KEY`: an API key from https://platform.claude.com. Without it the rest of the
+   app works and the Copilot panel says it isn't configured. Restart `dev:api` after editing `.env`.
 
 ## Run
 
@@ -57,6 +59,12 @@ npm run dev:web   # http://localhost:4200
    Turning it on adds a `pull_request` webhook to the repo (repo → Settings → Webhooks).
 3. Open a pull request on that repo. The comment appears within seconds; the run shows up under
    *Recent runs* in the Zap editor (with a link to the comment, or the error).
+
+## Try the Copilot
+
+On *My Zaps*, describe a Zap (e.g. *"When a pull request is opened in TheFlayreen/zapflow, comment thanks"*) →
+**Draft Zap**. The draft opens in the normal editor, **off**, with Copilot's explanation and any fields still to
+fill in highlighted. Review it, turn it on yourself, Save. Copilot never saves or enables anything.
 
 ## How it works
 
@@ -96,6 +104,11 @@ npm run check     # backend typecheck + tests, frontend build + tests
   GitHub redeliveries hit the index and are skipped instead of posting a second comment.
 - **Synchronous runs.** The webhook handler runs the matching Zaps before answering GitHub (one API call each, well
   within GitHub's 10 s timeout). With more actions this would move to a queue with retries.
+- **Copilot = one structured-output call, not an agent.** `POST /api/copilot/draft` sends the catalog (cached system
+  prompt) and the user's repos to Claude Opus 5.5 at low effort and gets JSON in a fixed Zod schema back. The result
+  goes through the *same* `ZapInput` validation as the editor; invalid ids or a missing repo come back as issues for
+  the editor to show, not as a saved Zap. It always returns `enabled: false` and writes nothing: a human reviews and
+  turns it on. Refusals use the API's server-side fallback; errors map to 422/429/502/503 with readable messages.
 - **`API_URL` vs `PUBLIC_URL`.** The browser and GitHub reach the backend at different URLs in dev (localhost vs
   smee tunnel), so they are configured separately.
 

@@ -19,6 +19,8 @@ This file is kept up to date while working, not written afterwards.
   a terminal from the setup.
 - No separate "frontend"/"backend" skills: conventions live in per-folder CLAUDE.md (always loaded);
   skills only for repeatable procedures. The first feature module is the reference pattern.
+- Copilot drafts only: it returns a disabled draft into the normal editor and never saves or enables a Zap.
+  A single structured-output call (not an agent loop), validated by the same schema as the editor.
 
 ## Delegated to AI (and how I checked it)
 | Area | What AI did | How I verified |
@@ -26,10 +28,13 @@ This file is kept up to date while working, not written afterwards.
 | Scaffolding | Angular 21 app, Express/TS skeleton, health endpoint | Built, ran tests, read the code |
 | Webhook runner | Signature check, runner, run log, repo hook lifecycle, smee tunnel, run history UI | 55 backend tests (bad/missing/tampered signature, redelivery, other actions/repos, two owners, GitHub failure, hook add/move/remove); end-to-end: opening PR #4 on this repo posted the comment within ~1 s; a GitHub redelivery of the same event was skipped (still one comment); run visible in the editor |
 | Zaps CRUD + editor | Catalog, Zod validation, service/routes, Angular list + editor | 33 backend tests (ownership, validation, in-memory Mongo), 5 frontend tests; created, edited, toggled a Zap and saw a validation error in the browser |
+| Copilot | Anthropic SDK call with a Zod output schema, catalog prompt, draft → editor flow, panel UI | 10 backend tests with a mocked Claude client (draft is disabled and nothing saved, catalog/repos in the prompt, unknown ids flagged, missing repo flagged, refusal/truncation/bad key/no repos), 1 frontend test (draft goes to the editor, no save call); in the browser the missing-key error showed correctly |
 | GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in, sign-out, re-sign-in in the browser; checked Mongo (token encrypted), /me (no token), cookie not readable from JS, no token in logs |
 
 ## Where AI was wrong / I overrode it
 <!-- Concrete examples are the most useful part of this file. -->
+- The first Copilot service let the SDK read `ANTHROPIC_API_KEY` straight from `process.env`, against the
+  project rule that all config goes through `config/env.ts`. Changed to pass `env.ANTHROPIC_API_KEY` explicitly.
 - First OAuth draft built the callback URL from `PUBLIC_URL`, which in dev is the smee tunnel: the browser
   would have been sent to smee after GitHub sign-in. Split into `API_URL` (browser) and `PUBLIC_URL` (webhooks).
 - Angular: latest CLI needs Node 22.22+; pinned Angular 21 instead of asking everyone to upgrade Node.
