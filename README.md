@@ -39,7 +39,8 @@ npm run db:up
    in `PUBLIC_URL` in `backend/.env`. In development the API subscribes to that channel itself and forwards
    deliveries to `/api/webhooks/github`: no separate smee process. `API_URL` stays `http://localhost:3000`:
    it is where the *browser* returns after GitHub sign-in.
-3. `JWT_SECRET` and `GITHUB_WEBHOOK_SECRET`: `openssl rand -hex 32`.
+3. `JWT_SECRET` and `GITHUB_WEBHOOK_SECRET`: generate each with `openssl rand -hex 32`. Without the webhook
+   secret, GitHub Zaps can be saved but not turned on.
 
 ## Run
 
