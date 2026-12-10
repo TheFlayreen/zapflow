@@ -8,4 +8,4 @@ export const authGuard: CanActivateFn = () =>
 
 /** The login page: signed-in users go straight to the app. */
 export const guestGuard: CanActivateFn = () =>
-  !inject(AuthService).isSignedIn() || inject(Router).createUrlTree(['/']);
+  !inject(AuthService).isSignedIn() || inject(Router).createUrlTree(['/zaps']);

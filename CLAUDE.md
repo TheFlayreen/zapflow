@@ -26,6 +26,8 @@ Anything not on this list is out of scope unless the user asks. Prefer finishing
 - Frontend: `npm --prefix frontend start | run build | test -- --watch=false`
 
 ## Working rules
+- New features follow the reference module: `backend/src/modules/zaps` (model, Zod schema, service, routes, tests)
+  and `frontend/src/app/features/zaps` + `frontend/src/app/core/api` (typed service per resource).
 - TypeScript everywhere, `strict` on. No `any` unless commented with why.
 - Small, focused changes. Don't refactor unrelated code or add dependencies without saying why.
 - Run the `verify-change` skill (typecheck + tests + build) before saying something is done.

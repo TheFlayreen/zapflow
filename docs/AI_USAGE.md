@@ -11,6 +11,8 @@ This file is kept up to date while working, not written afterwards.
 <!-- Architecture, trade-offs, scope cuts: the things I'd defend in review. -->
 - MEAN monorepo with separate `backend/` and `frontend/`, no npm workspaces (keep installs simple).
 - Auth design: OAuth App (not GitHub App) for speed, session in httpOnly cookie, token encrypted at rest.
+- Catalog-as-contract for apps/triggers/actions; coming-soon apps allowed as drafts but never enabled.
+- Comment action declares `requiresTrigger` so it can't be paired with a trigger that has no PR.
 - No separate "frontend"/"backend" skills: conventions live in per-folder CLAUDE.md (always loaded);
   skills only for repeatable procedures. The first feature module is the reference pattern.
 
@@ -18,6 +20,7 @@ This file is kept up to date while working, not written afterwards.
 | Area | What AI did | How I verified |
 |---|---|---|
 | Scaffolding | Angular 21 app, Express/TS skeleton, health endpoint | Built, ran tests, read the code |
+| Zaps CRUD + editor | Catalog, Zod validation, service/routes, Angular list + editor | 33 backend tests (ownership, validation, in-memory Mongo), 5 frontend tests; created, edited, toggled a Zap and saw a validation error in the browser |
 | GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in, sign-out, re-sign-in in the browser; checked Mongo (token encrypted), /me (no token), cookie not readable from JS, no token in logs |
 
 ## Where AI was wrong / I overrode it
@@ -26,3 +29,7 @@ This file is kept up to date while working, not written afterwards.
   would have been sent to smee after GitHub sign-in. Split into `API_URL` (browser) and `PUBLIC_URL` (webhooks).
 - Angular: latest CLI needs Node 22.22+; pinned Angular 21 instead of asking everyone to upgrade Node.
 - Skill named `verify` clashed with a built-in and never showed up; renamed to `verify-change`.
+- Editor draft waited for the catalog with an untyped cast hack (`inject_apps_ready`); replaced with awaiting the shared `apps$`.
+- Editor template used a `#ta` ref outside the block it was declared in (compile error); moved the chips into that block.
+- After deleting files the Angular dev server served a stale bundle (old Home, no user in the top bar); clearing
+  `.angular/cache` and restarting fixed it. Not a code bug, but worth knowing before the demo.

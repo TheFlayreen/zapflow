@@ -60,6 +60,13 @@ npm run check     # backend typecheck + tests, frontend build + tests
   No token in `localStorage`, so XSS can't steal it. OAuth `state` is checked against a short-lived cookie (CSRF).
 - **Scope `repo`.** Needed to create the PR webhook and comment, including on private repos. It's broad:
   a GitHub App with per-repo permissions is the better long-term choice but takes longer to set up.
+- **The app catalog is the contract.** `backend/src/modules/apps/catalog.ts` lists apps, triggers, actions and their
+  config fields. The picker, Zap validation, the runner and the Copilot all read it, so they can't drift apart.
+- **Several dev tools, one that runs.** GitLab, Jira, Linear, Slack and Sentry appear as "coming soon": a Zap with them
+  can be saved as a draft, but the API refuses to turn it on. Shows where the product goes without pretending it works.
+- **Field mapping = `{{path}}` placeholders** over the trigger payload, picked from chips with a live preview. The API
+  rejects placeholders the trigger doesn't provide, and rendering reads own properties only (no expression evaluation).
+- **Ownership.** `userId` comes only from the session; another user's Zap is a 404 (not 403) so ids aren't confirmed.
 - **`API_URL` vs `PUBLIC_URL`.** The browser and GitHub reach the backend at different URLs in dev (localhost vs
   smee tunnel), so they are configured separately.
 

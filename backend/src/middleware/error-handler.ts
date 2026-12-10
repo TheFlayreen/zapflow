@@ -1,5 +1,5 @@
 import type { ErrorRequestHandler, RequestHandler } from 'express';
-import { ZodError, z } from 'zod';
+import { ZodError } from 'zod';
 import { HttpError } from '../lib/http-error.js';
 import { logger } from '../lib/logger.js';
 
@@ -13,7 +13,10 @@ export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
     return;
   }
   if (err instanceof ZodError) {
-    res.status(400).json({ error: 'Validation failed', details: z.flattenError(err) });
+    res.status(400).json({
+      error: 'Validation failed',
+      issues: err.issues.map((i) => ({ path: i.path.join('.'), message: i.message })),
+    });
     return;
   }
   logger.error({ err }, 'Unhandled error');
