@@ -16,13 +16,15 @@ webhooksRouter.post('/github', express.raw({ type: '*/*', limit: '5mb' }), async
   if (!env.GITHUB_WEBHOOK_SECRET) throw new HttpError(500, 'GITHUB_WEBHOOK_SECRET is not configured');
 
   const raw = Buffer.isBuffer(req.body) ? req.body : Buffer.alloc(0);
+  const event = req.get('x-github-event') ?? '';
+  const deliveryId = req.get('x-github-delivery') ?? '';
   if (!isValidSignature(raw, req.get('x-hub-signature-256'), env.GITHUB_WEBHOOK_SECRET)) {
+    logger.warn({ deliveryId, event, bytes: raw.length }, 'Rejected GitHub delivery: invalid signature');
     throw new HttpError(401, 'Invalid signature');
   }
 
-  const event = req.get('x-github-event') ?? '';
-  const deliveryId = req.get('x-github-delivery') ?? '';
   if (event === 'ping') {
+    logger.info({ deliveryId, hookId: req.get('x-github-hook-id') }, 'GitHub webhook ping');
     res.json({ ok: true, pong: true });
     return;
   }
