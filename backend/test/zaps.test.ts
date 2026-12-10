@@ -1,11 +1,17 @@
 import request from 'supertest';
-import { describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createApp } from '../src/app.js';
 import { useTestDb } from './helpers/db.js';
-import { newUserId, sessionCookie } from './helpers/session.js';
+import { type FakeGithub, fakeGithub } from './helpers/github.js';
+import { createTestUser, newUserId, sessionCookie } from './helpers/session.js';
 
 useTestDb();
 const app = createApp();
+let gh: FakeGithub;
+beforeEach(() => {
+  gh = fakeGithub();
+});
+afterEach(() => vi.unstubAllGlobals());
 
 const validZap = () => ({
   name: 'Thank PR authors',
@@ -31,7 +37,7 @@ describe('Zaps API', () => {
   });
 
   it('creates, reads, updates, toggles and deletes a Zap', async () => {
-    const me = as(newUserId());
+    const me = as(await createTestUser());
     const created = await me.post('/api/zaps', validZap());
     expect(created.status).toBe(201);
     expect(created.body).toMatchObject({ name: 'Thank PR authors', enabled: true });
@@ -51,8 +57,8 @@ describe('Zaps API', () => {
   });
 
   it('keeps Zaps private to their owner', async () => {
-    const alice = as(newUserId());
-    const bob = as(newUserId());
+    const alice = as(await createTestUser());
+    const bob = as(await createTestUser());
     const { body: zap } = await alice.post('/api/zaps', validZap());
 
     expect((await bob.get('/api/zaps')).body).toEqual([]);
@@ -65,7 +71,7 @@ describe('Zaps API', () => {
 
   it('ignores a userId sent in the body', async () => {
     const alice = newUserId();
-    const mallory = as(newUserId());
+    const mallory = as(await createTestUser());
     await mallory.post('/api/zaps', { ...validZap(), userId: alice });
     expect((await as(alice).get('/api/zaps')).body).toEqual([]);
   });
@@ -76,7 +82,7 @@ describe('Zaps API', () => {
 });
 
 describe('Zap validation', () => {
-  const me = () => as(newUserId());
+  const me = () => as(newUserId()); // validation fails before any GitHub call
 
   it('rejects unknown apps, triggers and actions', async () => {
     const res = await me().post('/api/zaps', {
@@ -139,8 +145,57 @@ describe('Zap validation', () => {
   it('drops config keys the catalog does not define', async () => {
     const zap = validZap();
     (zap.action.config as Record<string, string>).evil = 'x';
-    const res = await me().post('/api/zaps', zap);
+    const res = await as(await createTestUser()).post('/api/zaps', zap);
     expect(res.body.action.config).toEqual({ body: 'Thanks @{{pull_request.user.login}}!' });
+  });
+});
+
+describe('Repo webhook lifecycle', () => {
+  const HOOK_URL = 'https://zapflow.test/api/webhooks/github';
+
+  it('adds one pull_request webhook with our secret when a GitHub Zap is turned on', async () => {
+    const me = as(await createTestUser());
+    await me.post('/api/zaps', validZap());
+    await me.post('/api/zaps', { ...validZap(), name: 'Second Zap, same repo' });
+    expect(gh.hooks.get('octo/repo')).toEqual([
+      { id: 1, url: HOOK_URL, secret: 'test-webhook-secret', events: ['pull_request'] },
+    ]);
+  });
+
+  it('does not add a webhook for a Zap saved as off', async () => {
+    await as(await createTestUser()).post('/api/zaps', { ...validZap(), enabled: false });
+    expect(gh.hooks.size).toBe(0);
+  });
+
+  it('refuses to turn a Zap on when the user cannot add the webhook, and saves nothing', async () => {
+    gh.noAdmin.add('octo/repo');
+    const me = as(await createTestUser());
+    const res = await me.post('/api/zaps', validZap());
+    expect(res.status).toBe(400);
+    expect(res.body.error).toContain('admin access');
+    expect((await me.get('/api/zaps')).body).toEqual([]);
+  });
+
+  it('removes the webhook only when the last enabled Zap on the repo goes away', async () => {
+    const me = as(await createTestUser());
+    const a = (await me.post('/api/zaps', validZap())).body;
+    const b = (await me.post('/api/zaps', validZap())).body;
+
+    await me.patch(`/api/zaps/${a.id}`, { enabled: false });
+    expect(gh.hooks.get('octo/repo')).toHaveLength(1);
+
+    await me.delete(`/api/zaps/${b.id}`);
+    expect(gh.hooks.get('octo/repo')).toEqual([]);
+  });
+
+  it('moves the webhook when the Zap switches repository', async () => {
+    const me = as(await createTestUser());
+    const zap = (await me.post('/api/zaps', validZap())).body;
+    const moved = validZap();
+    moved.trigger.config.repo = 'octo/other';
+    await me.put(`/api/zaps/${zap.id}`, moved);
+    expect(gh.hooks.get('octo/repo')).toEqual([]);
+    expect(gh.hooks.get('octo/other')).toHaveLength(1);
   });
 });
 

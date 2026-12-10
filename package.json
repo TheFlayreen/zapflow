@@ -8,7 +8,6 @@
     "db:down": "docker compose down",
     "dev:api": "npm --prefix backend run dev",
     "dev:web": "npm --prefix frontend start",
-    "smee": "npx -y smee-client --url \"$SMEE_URL\" --target http://localhost:3000/api/webhooks/github",
     "check": "npm --prefix backend run typecheck && npm --prefix backend test && npm --prefix frontend run build && npm --prefix frontend test -- --watch=false"
   }
 }

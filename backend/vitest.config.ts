@@ -12,6 +12,8 @@ export default defineConfig({
       GITHUB_CLIENT_SECRET: 'test-client-secret',
       FRONTEND_URL: 'http://localhost:4200',
       API_URL: 'http://localhost:3000',
+      PUBLIC_URL: 'https://zapflow.test',
+      GITHUB_WEBHOOK_SECRET: 'test-webhook-secret',
     },
   },
 });

@@ -55,7 +55,7 @@ import { AppIcon } from '../../shared/app-icon';
                 [attr.aria-label]="'Turn ' + zap.name + (zap.enabled ? ' off' : ' on')"
                 [checked]="zap.enabled"
                 [disabled]="busy() === zap.id"
-                (change)="toggle(zap)"
+                (change)="toggle(zap, $any($event.target))"
               />
               <span></span>
             </label>
@@ -111,7 +111,7 @@ export class ZapList {
     }
   }
 
-  protected async toggle(zap: Zap) {
+  protected async toggle(zap: Zap, input: HTMLInputElement) {
     this.busy.set(zap.id);
     this.error.set(null);
     try {
@@ -120,8 +120,8 @@ export class ZapList {
     } catch (err) {
       const e = toApiError(err);
       this.error.set(e.issues[0]?.message ?? e.message);
-      // Re-render so the switch snaps back to the saved state.
-      this.zaps.update((list) => (list ? [...list] : list));
+      // The [checked] binding didn't change, so Angular won't touch the DOM: snap the switch back ourselves.
+      input.checked = zap.enabled;
     } finally {
       this.busy.set(null);
     }

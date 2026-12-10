@@ -13,6 +13,10 @@ This file is kept up to date while working, not written afterwards.
 - Auth design: OAuth App (not GitHub App) for speed, session in httpOnly cookie, token encrypted at rest.
 - Catalog-as-contract for apps/triggers/actions; coming-soon apps allowed as drafts but never enabled.
 - Comment action declares `requiresTrigger` so it can't be paired with a trigger that has no PR.
+- Webhook design: one hook per repo found by URL (no stored ids), run row inserted before the action for
+  exactly-once per delivery, hook ensured before saving so a Zap is never "on" without a webhook.
+- The dev server subscribes to the smee channel itself: I can't read `.env` (blocked on purpose), and it removes
+  a terminal from the setup.
 - No separate "frontend"/"backend" skills: conventions live in per-folder CLAUDE.md (always loaded);
   skills only for repeatable procedures. The first feature module is the reference pattern.
 
@@ -20,6 +24,7 @@ This file is kept up to date while working, not written afterwards.
 | Area | What AI did | How I verified |
 |---|---|---|
 | Scaffolding | Angular 21 app, Express/TS skeleton, health endpoint | Built, ran tests, read the code |
+| Webhook runner | Signature check, runner, run log, repo hook lifecycle, smee tunnel, run history UI | 55 backend tests (bad/missing/tampered signature, redelivery, other actions/repos, two owners, GitHub failure, hook add/move/remove); end-to-end: opening PR #4 on this repo posted the comment within ~1 s; a GitHub redelivery of the same event was skipped (still one comment); run visible in the editor |
 | Zaps CRUD + editor | Catalog, Zod validation, service/routes, Angular list + editor | 33 backend tests (ownership, validation, in-memory Mongo), 5 frontend tests; created, edited, toggled a Zap and saw a validation error in the browser |
 | GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in, sign-out, re-sign-in in the browser; checked Mongo (token encrypted), /me (no token), cookie not readable from JS, no token in logs |
 
@@ -33,3 +38,9 @@ This file is kept up to date while working, not written afterwards.
 - Editor template used a `#ta` ref outside the block it was declared in (compile error); moved the chips into that block.
 - After deleting files the Angular dev server served a stale bundle (old Home, no user in the top bar); clearing
   `.angular/cache` and restarting fixed it. Not a code bug, but worth knowing before the demo.
+- My setup instructions for the OAuth step only mentioned `JWT_SECRET`, so `GITHUB_WEBHOOK_SECRET` was empty and
+  turning the Zap on failed (safely). Added it explicitly to the README setup.
+- The list switch stayed green after a failed "turn on": re-emitting the same `[checked]` value doesn't touch the DOM.
+  Fixed by resetting the input directly.
+- Pings and rejected signatures weren't logged, so I couldn't tell if smee delivered anything. Added both logs;
+  that is how the tunnel was confirmed before opening the PR.
