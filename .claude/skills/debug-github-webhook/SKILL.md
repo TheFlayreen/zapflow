@@ -8,10 +8,12 @@ description: Debug the end-to-end GitHub flow when opening a PR does not produce
 Walk the chain in order and stop at the first broken link.
 
 1. **Zap**: exists, `enabled: true`, trigger repo matches `owner/repo` exactly, `webhookId` set.
-2. **Webhook on GitHub**: repo → Settings → Webhooks. Payload URL must be `PUBLIC_URL` +
-   `/api/webhooks/github` (the smee channel in dev), content type `application/json`,
+2. **Webhook on GitHub**: repo → Settings → Webhooks. Payload URL must be the smee channel itself in dev
+   (`PUBLIC_URL`), or `PUBLIC_URL` + `/api/webhooks/github` otherwise; content type `application/json`,
    events include *Pull requests*. "Recent Deliveries" shows status and lets you redeliver.
-3. **Tunnel**: `npm run smee` is running and forwarding to `http://localhost:3000/api/webhooks/github`.
+   Turning the Zap off and on again recreates a missing hook.
+3. **Tunnel**: API logs show "Forwarding webhooks from the smee channel" at startup (dev only).
+   Opening the smee channel URL in a browser shows whether GitHub's deliveries arrive there.
 4. **Signature**: 401 → `GITHUB_WEBHOOK_SECRET` differs from the secret the hook was created with,
    or the body was parsed before verification (webhook router must use `express.raw`).
 5. **Event filter**: only `X-GitHub-Event: pull_request` with `action: "opened"` should run.

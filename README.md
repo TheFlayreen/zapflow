@@ -35,16 +35,37 @@ npm run db:up
    - Homepage URL: `http://localhost:4200`
    - Authorization callback URL: `http://localhost:3000/api/auth/github/callback` (= `API_URL` + `/api/auth/github/callback`)
    - Put the client ID and a generated client secret in `backend/.env`.
-2. **Public URL for webhooks**: GitHub can't reach `localhost`. Create a channel at https://smee.io,
-   set `PUBLIC_URL` in `backend/.env` to it, and run `SMEE_URL=<channel> npm run smee`.
-   `API_URL` stays `http://localhost:3000`: it is where the *browser* returns after GitHub sign-in.
+2. **Public URL for webhooks**: GitHub can't reach `localhost`. Open https://smee.io/new and put the channel URL
+   in `PUBLIC_URL` in `backend/.env`. In development the API subscribes to that channel itself and forwards
+   deliveries to `/api/webhooks/github`: no separate smee process. `API_URL` stays `http://localhost:3000`:
+   it is where the *browser* returns after GitHub sign-in.
 3. `JWT_SECRET` and `GITHUB_WEBHOOK_SECRET`: `openssl rand -hex 32`.
 
 ## Run
 
 ```bash
-npm run dev:api   # http://localhost:3000
+npm run dev:api   # http://localhost:3000 (also forwards the smee channel)
 npm run dev:web   # http://localhost:4200
+```
+
+## Try the Zap
+
+1. Open http://localhost:4200 and sign in with GitHub.
+2. **Create Zap** → Trigger *GitHub · Pull request opened* on a repo you administer →
+   Action *GitHub · Comment on pull request*, e.g. `Thanks @{{pull_request.user.login}}!` → turn it **On** → Save.
+   Turning it on adds a `pull_request` webhook to the repo (repo → Settings → Webhooks).
+3. Open a pull request on that repo. The comment appears within seconds; the run shows up under
+   *Recent runs* in the Zap editor (with a link to the comment, or the error).
+
+## How it works
+
+```
+GitHub ──webhook──▶ smee.io channel ──▶ API /api/webhooks/github
+                                         │ verify X-Hub-Signature-256 (raw body)
+                                         │ pull_request + opened → enabled Zaps on that repo
+                                         │ insert ZapRun (zap, delivery) — unique, so redeliveries don't re-run
+                                         ▼
+                           render {{fields}} → POST /repos/:repo/issues/:n/comments (owner's token)
 ```
 
 ## Checks
@@ -67,14 +88,28 @@ npm run check     # backend typecheck + tests, frontend build + tests
 - **Field mapping = `{{path}}` placeholders** over the trigger payload, picked from chips with a live preview. The API
   rejects placeholders the trigger doesn't provide, and rendering reads own properties only (no expression evaluation).
 - **Ownership.** `userId` comes only from the session; another user's Zap is a 404 (not 403) so ids aren't confirmed.
+- **One webhook per repo, found by URL.** Turning a GitHub Zap on makes sure the repo has our `pull_request` hook
+  (created with the owner's token, so they need admin rights; if that fails the Zap isn't saved as on). The last
+  Zap turning off removes it. No hook ids are stored, so it's idempotent and recovers if someone deletes the hook.
+- **Exactly-once per delivery.** A `ZapRun` row is inserted *before* the action with a unique `(zapId, deliveryId)`;
+  GitHub redeliveries hit the index and are skipped instead of posting a second comment.
+- **Synchronous runs.** The webhook handler runs the matching Zaps before answering GitHub (one API call each, well
+  within GitHub's 10 s timeout). With more actions this would move to a queue with retries.
 - **`API_URL` vs `PUBLIC_URL`.** The browser and GitHub reach the backend at different URLs in dev (localhost vs
   smee tunnel), so they are configured separately.
 
 ## What I'd do next
 
-_Filled in at the end._
+- **GitHub App** instead of an OAuth App: per-repo permissions instead of the broad `repo` scope, and one
+  app-level webhook instead of a hook per repository.
+- **Queue + retries** for runs (e.g. BullMQ or a Mongo-backed job collection), with backoff on GitHub 5xx/rate limits.
+- **Production webhook URL** instead of smee (smee re-serializes the JSON body; fine for GitHub's payloads, but a
+  direct endpoint is the robust option for signature checks).
+- More triggers/actions per the catalog (the shape already supports them), and a real second app.
 
 ## Troubleshooting
 
+- **The Zap doesn't fire**: see `.claude/skills/debug-github-webhook/SKILL.md` for the step-by-step checklist
+  (Zap on → hook on the repo → recent deliveries on GitHub → API logs → the run's error).
 - `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`: an npm bug when there is
   no lockfile. Lockfiles are committed, so this shouldn't happen; if it does, run `npm install --legacy-peer-deps`.
