@@ -36,3 +36,10 @@
 .footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
 .toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; }
 .actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.copilot-note {
+  margin-top: 16px; padding: 12px 14px; font-size: 14px;
+  border-radius: var(--radius);
+  background: color-mix(in srgb, var(--primary) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--primary) 30%, var(--border));
+  span { display: block; margin-top: 4px; font-size: 13px; }
+}

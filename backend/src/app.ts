@@ -6,6 +6,7 @@ import { env } from './config/env.js';
 import { errorHandler, notFound } from './middleware/error-handler.js';
 import { appsRouter } from './modules/apps/apps.routes.js';
 import { authRouter } from './modules/auth/auth.routes.js';
+import { copilotRouter } from './modules/copilot/copilot.routes.js';
 import { githubRouter } from './modules/github/github.routes.js';
 import { healthRouter } from './modules/health/health.routes.js';
 import { webhooksRouter } from './modules/webhooks/webhooks.routes.js';
@@ -35,7 +36,7 @@ export function createApp() {
   app.use('/api/apps', appsRouter);
   app.use('/api/github', githubRouter);
   app.use('/api/zaps', zapsRouter);
-  // app.use('/api/copilot', copilotRouter);
+  app.use('/api/copilot', copilotRouter);
 
   app.use(notFound);
   app.use(errorHandler);

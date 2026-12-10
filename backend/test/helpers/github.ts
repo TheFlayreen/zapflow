@@ -1,6 +1,8 @@
 import { vi } from 'vitest';
 
 export interface FakeGithub {
+  /** Repos returned by GET /user/repos (all with admin rights). */
+  repos: string[];
   hooks: Map<string, { id: number; url: string; secret: string; events: string[] }[]>;
   comments: { repo: string; number: number; body: string; token: string }[];
   /** Repos where the token has no admin rights (hook API returns 404). */
@@ -14,7 +16,7 @@ export interface FakeGithub {
  * Anything else fails loudly so tests never hit the network.
  */
 export function fakeGithub(): FakeGithub {
-  const gh: FakeGithub = { hooks: new Map(), comments: [], noAdmin: new Set() };
+  const gh: FakeGithub = { repos: [], hooks: new Map(), comments: [], noAdmin: new Set() };
   let nextId = 1;
 
   vi.stubGlobal(
@@ -24,6 +26,12 @@ export function fakeGithub(): FakeGithub {
       const method = init.method ?? 'GET';
       const token = String((init.headers as Record<string, string>)?.['Authorization'] ?? '').replace('Bearer ', '');
       const body = init.body ? JSON.parse(String(init.body)) : undefined;
+
+      if (url.pathname === '/user/repos' && method === 'GET') {
+        return Response.json(
+          gh.repos.map((r) => ({ full_name: r, private: false, html_url: `https://github.com/${r}`, archived: false, permissions: { admin: true } })),
+        );
+      }
 
       const hooksMatch = url.pathname.match(/^\/repos\/([^/]+\/[^/]+)\/hooks(?:\/(\d+))?$/);
       if (hooksMatch) {

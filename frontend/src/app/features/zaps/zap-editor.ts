@@ -4,6 +4,7 @@ import { FormControl, FormRecord, NonNullableFormBuilder, ReactiveFormsModule } 
 import { Router, RouterLink } from '@angular/router';
 import { catchError, firstValueFrom, map, of, startWith } from 'rxjs';
 import { type ApiIssue, toApiError } from '../../core/api/api-error';
+import type { CopilotDraft } from '../../core/api/copilot.service';
 import { type AppDef, AppsService, type ConfigField, type SampleField } from '../../core/api/apps.service';
 import { GithubService } from '../../core/api/github.service';
 import { type ZapInput, ZapsService } from '../../core/api/zaps.service';
@@ -65,6 +66,8 @@ export class ZapEditor implements OnInit {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly issues = signal<ApiIssue[]>([]);
+  /** Set when the form was pre-filled by Copilot; shown as a review banner. */
+  protected readonly copilotNote = signal<string | null>(null);
 
   protected readonly triggerApp = computed(() => this.apps().find((a) => a.id === this.value().trigger?.app));
   protected readonly trigger = computed(() => this.triggerApp()?.triggers.find((t) => t.id === this.value().trigger?.event));
@@ -75,7 +78,10 @@ export class ZapEditor implements OnInit {
 
   async ngOnInit() {
     const id = this.id();
-    if (!id) return;
+    if (!id) {
+      await this.applyCopilotDraft();
+      return;
+    }
     this.loading.set(true);
     try {
       // The catalog must be loaded to rebuild the config fields of the saved trigger/action.
@@ -86,6 +92,16 @@ export class ZapEditor implements OnInit {
     } finally {
       this.loading.set(false);
     }
+  }
+
+  /** A Copilot draft arrives via navigation state (see CopilotPanel). It is never saved or enabled here. */
+  private async applyCopilotDraft() {
+    const result = (history.state as { copilot?: CopilotDraft } | null)?.copilot;
+    if (!result) return;
+    await firstValueFrom(this.apps$);
+    this.patch({ ...result.draft, enabled: false });
+    this.issues.set(result.issues);
+    this.copilotNote.set(result.explanation);
   }
 
   /** Fill the form from an existing Zap (or, later, a Copilot draft). */
