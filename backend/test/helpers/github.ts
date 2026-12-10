@@ -13,6 +13,8 @@ export interface FakeGithub {
   reviewRequests: { repo: string; number: number; reviewers: string[] }[];
   /** Logins that aren't collaborators: requesting them fails with 422 like GitHub. */
   notCollaborators: Set<string>;
+  /** GET /repos/{repo}/collaborators. */
+  collaborators: Map<string, { login: string; type?: string }[]>;
 }
 
 /**
@@ -28,6 +30,7 @@ export function fakeGithub(): FakeGithub {
     labels: [],
     reviewRequests: [],
     notCollaborators: new Set(),
+    collaborators: new Map(),
   };
   let nextId = 1;
 
@@ -70,6 +73,15 @@ export function fakeGithub(): FakeGithub {
         return Response.json(
           { html_url: `https://github.com/${comment.repo}/pull/${comment.number}#issuecomment-${gh.comments.length}` },
           { status: 201 },
+        );
+      }
+
+      const collabMatch = url.pathname.match(/^\/repos\/([^/]+\/[^/]+)\/collaborators$/);
+      if (collabMatch && method === 'GET') {
+        const people = gh.collaborators.get(collabMatch[1]!);
+        if (!people) return Response.json({ message: 'Not Found' }, { status: 404 });
+        return Response.json(
+          people.map((p) => ({ login: p.login, type: p.type ?? 'User', avatar_url: `https://avatars.example/${p.login}` })),
         );
       }
 

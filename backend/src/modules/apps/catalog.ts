@@ -7,7 +7,8 @@
  * multi-tool automation app, but Zaps using them can't be enabled.
  */
 
-export type ConfigFieldType = 'repo' | 'text' | 'textarea';
+/** `users`: comma-separated GitHub logins, picked from the trigger repo's collaborators in the editor. */
+export type ConfigFieldType = 'repo' | 'text' | 'textarea' | 'users';
 
 export interface ConfigField {
   key: string;
@@ -143,10 +144,10 @@ export const APPS: readonly AppDef[] = [
           {
             key: 'reviewers',
             label: 'Reviewers',
-            type: 'text',
+            type: 'users',
             required: true,
             placeholder: 'octocat, hubot',
-            help: 'Comma-separated GitHub usernames. The PR author is skipped automatically.',
+            help: 'Pick people with access to the repository, or type usernames separated by commas. The PR author is skipped automatically.',
             list: { item: 'GitHub username', pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$', maxItems: 15 },
           },
         ],

@@ -104,3 +104,23 @@ describe('Request reviewers action', () => {
     expect(res.body.issues[0].message).toBe('Not a valid GitHub username: -bad-, {{pull_request.user.login}}');
   });
 });
+
+describe('GET /api/github/repos/:owner/:name/collaborators', () => {
+  it('lists the people who can review, without bots', async () => {
+    gh.collaborators.set('octo/repo', [{ login: 'anna' }, { login: 'dependabot[bot]', type: 'Bot' }, { login: 'oleg' }]);
+    const owner = await createTestUser();
+    const res = await request(app).get('/api/github/repos/octo/repo/collaborators').set('Cookie', sessionCookie(owner));
+    expect(res.status).toBe(200);
+    expect(res.body).toEqual([
+      { login: 'anna', avatarUrl: 'https://avatars.example/anna' },
+      { login: 'oleg', avatarUrl: 'https://avatars.example/oleg' },
+    ]);
+  });
+
+  it('requires a session and passes GitHub\'s 404 through', async () => {
+    expect((await request(app).get('/api/github/repos/octo/repo/collaborators')).status).toBe(401);
+    const owner = await createTestUser();
+    const res = await request(app).get('/api/github/repos/octo/secret/collaborators').set('Cookie', sessionCookie(owner));
+    expect(res.status).toBe(404);
+  });
+});
