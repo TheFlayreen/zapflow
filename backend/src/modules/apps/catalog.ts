@@ -19,6 +19,16 @@ export interface ConfigField {
   /** Accepts {{placeholders}} from the trigger's sample fields (field mapping). */
   supportsTemplate?: boolean;
   maxLength?: number;
+  /** A comma-separated list (e.g. labels, logins): each item is checked on its own. */
+  list?: ListSpec;
+}
+
+export interface ListSpec {
+  /** What one item is, for error messages: "label", "GitHub username". */
+  item: string;
+  /** Regex source each trimmed item must match (a string so it survives JSON for the UI/Copilot). */
+  pattern: string;
+  maxItems: number;
 }
 
 export interface SampleField {
@@ -107,6 +117,40 @@ export const APPS: readonly AppDef[] = [
           },
         ],
       },
+      {
+        id: 'pull_request.add_labels',
+        name: 'Add labels to pull request',
+        description: 'Adds labels to the pull request that triggered the Zap. Missing labels are created.',
+        requiresTrigger: ['pull_request.opened'],
+        configFields: [
+          {
+            key: 'labels',
+            label: 'Labels',
+            type: 'text',
+            required: true,
+            placeholder: 'needs-review, triage',
+            help: 'Comma-separated, e.g. needs-review, triage.',
+            list: { item: 'label', pattern: '^[^,]{1,50}$', maxItems: 10 },
+          },
+        ],
+      },
+      {
+        id: 'pull_request.request_reviewers',
+        name: 'Request reviewers',
+        description: 'Asks people to review the pull request that triggered the Zap. They must be collaborators on the repo.',
+        requiresTrigger: ['pull_request.opened'],
+        configFields: [
+          {
+            key: 'reviewers',
+            label: 'Reviewers',
+            type: 'text',
+            required: true,
+            placeholder: 'octocat, hubot',
+            help: 'Comma-separated GitHub usernames. The PR author is skipped automatically.',
+            list: { item: 'GitHub username', pattern: '^[A-Za-z0-9](?:[A-Za-z0-9]|-(?=[A-Za-z0-9])){0,38}$', maxItems: 15 },
+          },
+        ],
+      },
     ],
   },
   comingSoon('gitlab', 'GitLab', 'Merge requests and CI pipelines.', '#fc6d26', 'Merge request opened', 'Comment on merge request'),
@@ -127,6 +171,11 @@ function comingSoon(id: string, name: string, description: string, color: string
     triggers: [{ id: slug(trigger), name: trigger, description: `${name}: ${trigger}.`, configFields: [], sampleFields: [] }],
     actions: [{ id: slug(action), name: action, description: `${name}: ${action}.`, configFields: [] }],
   };
+}
+
+/** Splits a list field's value into trimmed, non-empty, de-duplicated items. */
+export function listItems(value: string): string[] {
+  return [...new Set(value.split(',').map((v) => v.trim()).filter(Boolean))];
 }
 
 export function findApp(appId: string): AppDef | undefined {

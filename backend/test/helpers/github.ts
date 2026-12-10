@@ -9,6 +9,10 @@ export interface FakeGithub {
   noAdmin: Set<string>;
   /** Make comment creation fail with this status. */
   failComments?: number;
+  labels: { repo: string; number: number; labels: string[] }[];
+  reviewRequests: { repo: string; number: number; reviewers: string[] }[];
+  /** Logins that aren't collaborators: requesting them fails with 422 like GitHub. */
+  notCollaborators: Set<string>;
 }
 
 /**
@@ -16,7 +20,15 @@ export interface FakeGithub {
  * Anything else fails loudly so tests never hit the network.
  */
 export function fakeGithub(): FakeGithub {
-  const gh: FakeGithub = { repos: [], hooks: new Map(), comments: [], noAdmin: new Set() };
+  const gh: FakeGithub = {
+    repos: [],
+    hooks: new Map(),
+    comments: [],
+    noAdmin: new Set(),
+    labels: [],
+    reviewRequests: [],
+    notCollaborators: new Set(),
+  };
   let nextId = 1;
 
   vi.stubGlobal(
@@ -59,6 +71,21 @@ export function fakeGithub(): FakeGithub {
           { html_url: `https://github.com/${comment.repo}/pull/${comment.number}#issuecomment-${gh.comments.length}` },
           { status: 201 },
         );
+      }
+
+      const labelsMatch = url.pathname.match(/^\/repos\/([^/]+\/[^/]+)\/issues\/(\d+)\/labels$/);
+      if (labelsMatch && method === 'POST') {
+        gh.labels.push({ repo: labelsMatch[1]!, number: Number(labelsMatch[2]), labels: body.labels });
+        return Response.json(body.labels.map((name: string) => ({ name })));
+      }
+
+      const reviewersMatch = url.pathname.match(/^\/repos\/([^/]+\/[^/]+)\/pulls\/(\d+)\/requested_reviewers$/);
+      if (reviewersMatch && method === 'POST') {
+        if ((body.reviewers as string[]).some((r) => gh.notCollaborators.has(r))) {
+          return Response.json({ message: 'Reviews may only be requested from collaborators.' }, { status: 422 });
+        }
+        gh.reviewRequests.push({ repo: reviewersMatch[1]!, number: Number(reviewersMatch[2]), reviewers: body.reviewers });
+        return Response.json({ html_url: `https://github.com/${reviewersMatch[1]}/pull/${reviewersMatch[2]}` }, { status: 201 });
       }
 
       return Response.json({ message: `Unexpected ${method} ${url.pathname}` }, { status: 500 });
