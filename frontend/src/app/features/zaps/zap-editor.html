@@ -1,0 +1,179 @@
+<a routerLink="/zaps" class="back muted">← My Zaps</a>
+<h1>{{ id() ? 'Edit Zap' : 'Create a Zap' }}</h1>
+<p class="muted">Pick a trigger, then the action that runs when it fires.</p>
+
+@if (loading()) {
+  <p class="muted">Loading…</p>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="save()" class="editor">
+    <div class="card">
+      <div class="field">
+        <label for="name">Name</label>
+        <input id="name" type="text" formControlName="name" placeholder="e.g. Thank PR authors" />
+        @if (issueFor('name'); as msg) { <span class="error-text">{{ msg }}</span> }
+      </div>
+    </div>
+
+    <!-- 1. Trigger -->
+    <section class="card step" formGroupName="trigger">
+      <header class="step-header">
+        <span class="step-num">1</span>
+        <h2>Trigger <span class="muted">· when this happens…</span></h2>
+      </header>
+
+      <div class="app-grid" role="radiogroup" aria-label="Trigger app">
+        @for (app of apps(); track app.id) {
+          <button
+            type="button"
+            class="app-tile"
+            role="radio"
+            [attr.aria-checked]="triggerApp()?.id === app.id"
+            [class.selected]="triggerApp()?.id === app.id"
+            [disabled]="!app.available"
+            [title]="app.available ? app.description : app.name + ' is coming soon'"
+            (click)="selectTriggerApp(app.id)"
+          >
+            <app-icon [name]="app.name" [color]="app.color" />
+            <span>{{ app.name }}</span>
+            @if (!app.available) { <span class="badge">Soon</span> }
+          </button>
+        }
+      </div>
+      @if (issueFor('trigger.app'); as msg) { <span class="error-text">{{ msg }}</span> }
+
+      @if (triggerApp(); as app) {
+        <div class="field">
+          <label for="trigger-event">Event</label>
+          <select id="trigger-event" formControlName="event" (change)="selectTriggerEvent($any($event.target).value)">
+            <option value="" disabled>Choose an event</option>
+            @for (t of app.triggers; track t.id) { <option [value]="t.id">{{ t.name }}</option> }
+          </select>
+          @if (trigger(); as t) { <span class="help">{{ t.description }}</span> }
+          @if (issueFor('trigger.event'); as msg) { <span class="error-text">{{ msg }}</span> }
+        </div>
+      }
+
+      @if (trigger(); as t) {
+        <div formGroupName="config">
+          @for (field of t.configFields; track field.key) {
+            <div class="field">
+              <label [for]="'trigger-' + field.key">{{ field.label }}</label>
+              @if (field.type === 'repo') {
+                @if (repos(); as r) {
+                  @if (r.list.length) {
+                    <select [id]="'trigger-' + field.key" [formControlName]="field.key">
+                      <option value="" disabled>Choose a repository</option>
+                      @for (repo of r.list; track repo.fullName) {
+                        <option [value]="repo.fullName">{{ repo.fullName }}{{ repo.private ? ' 🔒' : '' }}</option>
+                      }
+                    </select>
+                  } @else {
+                    <input [id]="'trigger-' + field.key" type="text" [formControlName]="field.key" [placeholder]="field.placeholder ?? ''" />
+                    <span class="help">{{ r.error ?? 'No repositories you administer were found; type owner/name.' }}</span>
+                  }
+                } @else {
+                  <select disabled><option>Loading repositories…</option></select>
+                }
+              } @else {
+                <input [id]="'trigger-' + field.key" type="text" [formControlName]="field.key" [placeholder]="field.placeholder ?? ''" />
+              }
+              @if (field.help) { <span class="help">{{ field.help }}</span> }
+              @if (issueFor('trigger.config.' + field.key); as msg) { <span class="error-text">{{ msg }}</span> }
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <div class="connector" aria-hidden="true">↓</div>
+
+    <!-- 2. Action -->
+    <section class="card step" formGroupName="action">
+      <header class="step-header">
+        <span class="step-num">2</span>
+        <h2>Action <span class="muted">· …do this</span></h2>
+      </header>
+
+      <div class="app-grid" role="radiogroup" aria-label="Action app">
+        @for (app of apps(); track app.id) {
+          <button
+            type="button"
+            class="app-tile"
+            role="radio"
+            [attr.aria-checked]="actionApp()?.id === app.id"
+            [class.selected]="actionApp()?.id === app.id"
+            [disabled]="!app.available"
+            [title]="app.available ? app.description : app.name + ' is coming soon'"
+            (click)="selectActionApp(app.id)"
+          >
+            <app-icon [name]="app.name" [color]="app.color" />
+            <span>{{ app.name }}</span>
+            @if (!app.available) { <span class="badge">Soon</span> }
+          </button>
+        }
+      </div>
+      @if (issueFor('action.app'); as msg) { <span class="error-text">{{ msg }}</span> }
+
+      @if (actionApp(); as app) {
+        <div class="field">
+          <label for="action-type">Action</label>
+          <select id="action-type" formControlName="type" (change)="selectActionType($any($event.target).value)">
+            <option value="" disabled>Choose an action</option>
+            @for (a of app.actions; track a.id) { <option [value]="a.id">{{ a.name }}</option> }
+          </select>
+          @if (action(); as a) { <span class="help">{{ a.description }}</span> }
+          @if (issueFor('action.type'); as msg) { <span class="error-text">{{ msg }}</span> }
+        </div>
+      }
+
+      @if (action(); as a) {
+        <div formGroupName="config">
+          @for (field of a.configFields; track field.key) {
+            <div class="field">
+              <label [for]="'action-' + field.key">{{ field.label }}</label>
+              @if (field.type === 'textarea') {
+                <textarea #ta [id]="'action-' + field.key" [formControlName]="field.key" [placeholder]="field.placeholder ?? ''" rows="4"></textarea>
+                @if (field.supportsTemplate && sampleFields().length) {
+                  <div class="chips">
+                    <span class="help">Insert data from the trigger:</span>
+                    @for (s of sampleFields(); track s.path) {
+                      <button type="button" class="chip" [title]="'{{' + s.path + '}}'" (click)="insertField(ta, field.key, s)">
+                        {{ s.label }}
+                      </button>
+                    }
+                  </div>
+                  @if (configValue('action', field.key); as body) {
+                    <div class="preview">
+                      <span class="help">Preview with sample data</span>
+                      <p>{{ preview(body) }}</p>
+                    </div>
+                  }
+                }
+              } @else {
+                <input [id]="'action-' + field.key" type="text" [formControlName]="field.key" [placeholder]="field.placeholder ?? ''" />
+              }
+              @if (issueFor('action.config.' + field.key); as msg) { <span class="error-text">{{ msg }}</span> }
+            </div>
+          }
+        </div>
+      }
+    </section>
+
+    <div class="card footer">
+      <label class="toggle">
+        <span class="switch">
+          <input type="checkbox" aria-label="Zap on/off" formControlName="enabled" [attr.disabled]="canEnable() ? null : true" />
+          <span></span>
+        </span>
+        <span>{{ value().enabled ? 'On' : 'Off' }}</span>
+        @if (!canEnable() && (triggerApp() || actionApp())) { <span class="help">Only GitHub Zaps can be turned on for now.</span> }
+      </label>
+      @if (issueFor('enabled'); as msg) { <span class="error-text">{{ msg }}</span> }
+      <div class="actions">
+        @if (error(); as msg) { <span class="error-text" role="alert">{{ msg }}</span> }
+        <a routerLink="/zaps" class="btn">Cancel</a>
+        <button type="submit" class="btn btn-primary" [disabled]="saving()">{{ saving() ? 'Saving…' : 'Save Zap' }}</button>
+      </div>
+    </div>
+  </form>
+}

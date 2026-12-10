@@ -1,0 +1,38 @@
+.back { display: inline-block; margin-bottom: 12px; text-decoration: none; font-size: 14px; }
+.editor { display: flex; flex-direction: column; gap: 16px; margin-top: 24px; }
+.step-header { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+.step-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 24px; height: 24px; border-radius: 50%;
+  background: var(--primary); color: var(--primary-contrast); font-size: 13px; font-weight: 700;
+}
+.app-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.app-tile {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px; font: inherit; font-size: 14px; text-align: left;
+  background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: var(--radius); cursor: pointer;
+  &:hover:not(:disabled) { border-color: var(--text-muted); }
+  &.selected { border-color: var(--primary); box-shadow: 0 0 0 1px var(--primary); }
+  &:disabled { cursor: not-allowed; opacity: 0.55; }
+  .badge { margin-left: auto; }
+}
+.connector { text-align: center; color: var(--text-muted); font-size: 20px; margin: -8px 0; }
+.chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.chip {
+  font: inherit; font-size: 12px; padding: 3px 10px;
+  border: 1px dashed var(--border); border-radius: 999px; background: var(--bg); color: var(--text); cursor: pointer;
+  &:hover { border-color: var(--primary); color: var(--primary); }
+}
+.preview {
+  padding: 10px 12px; border-radius: var(--radius); background: var(--bg); border: 1px solid var(--border);
+  p { margin: 4px 0 0; white-space: pre-wrap; font-size: 14px; }
+}
+.footer { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+.toggle { display: flex; align-items: center; gap: 10px; font-weight: 600; }
+.actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
