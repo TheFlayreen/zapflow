@@ -132,3 +132,8 @@ npm run check     # backend typecheck + tests, frontend build + tests
   (Zap on → hook on the repo → recent deliveries on GitHub → API logs → the run's error).
 - `npm install` fails with `Cannot read properties of null (reading 'edgesOut')`: an npm bug when there is
   no lockfile. Lockfiles are committed, so this shouldn't happen; if it does, run `npm install --legacy-peer-deps`.
+
+## Time
+
+- Started: 16:30 - UTC+2 (Kyiv)
+- Finished: 20:15 - UTC+2 (Kyiv)
