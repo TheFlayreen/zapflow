@@ -18,7 +18,7 @@ This file is kept up to date while working, not written afterwards.
 | Area | What AI did | How I verified |
 |---|---|---|
 | Scaffolding | Angular 21 app, Express/TS skeleton, health endpoint | Built, ran tests, read the code |
-| GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in |
+| GitHub OAuth | Routes, session helpers, crypto, login page, guards | 15 backend tests (CSRF state, forged JWT, token never returned), 3 frontend tests; manual sign-in: pending |
 
 ## Where AI was wrong / I overrode it
 <!-- Concrete examples are the most useful part of this file. -->
