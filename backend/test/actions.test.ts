@@ -106,9 +106,14 @@ describe('Request reviewers action', () => {
 });
 
 describe('GET /api/github/repos/:owner/:name/collaborators', () => {
-  it('lists the people who can review, without bots', async () => {
-    gh.collaborators.set('octo/repo', [{ login: 'anna' }, { login: 'dependabot[bot]', type: 'Bot' }, { login: 'oleg' }]);
-    const owner = await createTestUser();
+  it('lists the people who can review, without bots and without the signed-in user', async () => {
+    gh.collaborators.set('octo/repo', [
+      { login: 'anna' },
+      { login: 'dependabot[bot]', type: 'Bot' },
+      { login: 'Me' },
+      { login: 'oleg' },
+    ]);
+    const owner = await createTestUser('me');
     const res = await request(app).get('/api/github/repos/octo/repo/collaborators').set('Cookie', sessionCookie(owner));
     expect(res.status).toBe(200);
     expect(res.body).toEqual([

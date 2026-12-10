@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { z } from 'zod';
 import { requireAuth } from '../../middleware/require-auth.js';
-import { getGithubToken } from '../users/user.service.js';
+import { findUserById, getGithubToken } from '../users/user.service.js';
 import { listAdminRepos, listCollaborators } from './github.client.js';
 
 export const githubRouter = Router();
@@ -19,9 +19,14 @@ const RepoParams = z.object({
   name: z.string().regex(/^[A-Za-z0-9_.-]+$/),
 });
 
-/** Collaborators of a repo, for the reviewer picker. GitHub decides whether the user may see them. */
+/**
+ * Collaborators of a repo, for the reviewer picker. GitHub decides whether the user may see them.
+ * The signed-in user is left out: the Zap runs as them, and GitHub won't let them review their own PRs.
+ */
 githubRouter.get('/repos/:owner/:name/collaborators', async (req, res) => {
   const { owner, name } = RepoParams.parse(req.params);
-  const token = await getGithubToken(req.userId!);
-  res.json(await listCollaborators(token, `${owner}/${name}`));
+  const [token, me] = await Promise.all([getGithubToken(req.userId!), findUserById(req.userId!)]);
+  const people = await listCollaborators(token, `${owner}/${name}`);
+  const myLogin = me?.login.toLowerCase();
+  res.json(people.filter((p) => p.login.toLowerCase() !== myLogin));
 });
